@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FitDays - トレーニング継続サポート</title>
+  <!-- アプリのアイコン・テーマカラー設定（ホーム画面追加対応） -->
+  <meta name="theme-color" content="#10b981">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="FitDays">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2310b981'/%3E%3Cpath d='M98 32L46 98h42l-6 50 52-66H92l6-50z' fill='white' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2310b981'/%3E%3Cpath d='M98 32L46 98h42l-6 50 52-66H92l6-50z' fill='white' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22FitDays%20-%20%E3%83%88%E3%83%AC%E3%83%BC%E3%83%8B%E3%83%B3%E3%82%B0%E7%B6%99%E7%B6%9A%E3%82%B5%E3%83%9D%E3%83%BC%E3%83%88%22%2C%22short_name%22%3A%22FitDays%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%2310b981%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%2520512%2520512%27%253E%253Crect%2520width%3D%27512%2527%2520height%3D%27512%2527%2520rx%3D%27112%2527%2520fill%3D%27%252310b981%27%2F%253E%253Cpath%2520d%3D%27M278%252092L130%2520278h120l-16%2520142%2520148-186H262l16-142z%27%2520fill%3D%27white%27%2520stroke%3D%27white%27%2520stroke-width%3D%2712%27%2520stroke-linejoin%3D%27round%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981', // Emerald 500
+              600: '#059669', // Emerald 600
+              700: '#047857',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 基本スタイルとスマホアプリ風のスクロール・タップ制御 */
+    body {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* アプリコンテナ（PC表示でもスマホ比率に収める） */
+    .app-shell {
+      max-width: 420px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background-color: #f8fafc;
+      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.12);
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 完了ボタン押下時のアニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* 紙吹雪（達成エフェクト）のアニメーション */
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translateY(-90px) rotate(360deg) scale(0.5); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      pointer-events: none;
+      animation: confettiFall 0.9s ease-out forwards;
+    }
+
+    /* スクロールバーをスッキリさせる */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased">
+
+  <!-- スマホ画面コンテナ -->
+  <div class="app-shell flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-100 px-5 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-brand-500 flex items-center justify-center text-white shadow-sm shadow-brand-500/30">
+          <!-- シンプルなロゴアイコン (SVG) -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-800 leading-tight">FitDays</h1>
+          <p class="text-[11px] text-slate-400 font-medium" id="headerDate">----年--月--日</p>
+        </div>
+      </div>
+
+      <!-- 設定アイコンボタン -->
+      <button id="openSettingsBtn" type="button" aria-label="設定を開く"
+        class="p-2.5 rounded-full text-slate-500 hover:text-slate-800 hover:bg-slate-100 active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 px-4 pt-5 pb-10 space-y-5">
+
+      <!-- 1. ダッシュボード（通算日数＆連続記録） -->
+      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 relative overflow-hidden">
+        <!-- 背景の装飾グラデーション -->
+        <div class="absolute -top-10 -right-10 w-36 h-36 bg-brand-100/60 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="relative z-10 text-center py-2">
+          <p class="text-xs font-semibold tracking-wider text-slate-400 uppercase mb-1">トレーニング開始から</p>
+          <div class="flex items-baseline justify-center gap-1.5">
+            <span class="text-5xl font-extrabold text-slate-800 tracking-tight" id="totalDaysDisplay">1</span>
+            <span class="text-lg font-bold text-slate-500">日目</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1" id="startDateLabel">開始日: ----/--/--</p>
+        </div>
+
+        <!-- ストリーク（連続記録）バッジ -->
+        <div class="relative z-10 mt-4 flex items-center justify-center">
+          <div id="streakBadge" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 font-bold text-sm shadow-sm">
+            <span class="text-base leading-none">🔥</span>
+            <span id="streakText">0日連続 達成中！</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. トレーニング記録カード（今日＆過去日対応） -->
+      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 relative" id="recordCard">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-800" id="recordCardTitle">今日のトレーニング記録</h2>
+          <span id="todayStatusTag" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">未記録</span>
+        </div>
+
+        <!-- 記録対象日の選択（昨日以前も遡って記録可能） -->
+        <div class="mb-4 flex items-center gap-2">
+          <div class="flex-1">
+            <label for="recordDateInput" class="sr-only">記録する日付</label>
+            <input type="date" id="recordDateInput"
+              class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
+          </div>
+          <button id="backToTodayBtn" type="button"
+            class="hidden px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition whitespace-nowrap">
+            今日に戻す
+          </button>
+        </div>
+
+        <!-- 種別チップ選択（2x2グリッドで4種目・複数選択可） -->
+        <div class="mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <p class="text-xs font-medium text-slate-400">トレーニング種別（複数選択OK）</p>
+            <span id="selectedCountText" class="text-[11px] font-bold text-brand-600">1件選択中</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2" id="typeSelector">
+            <button type="button" data-type="パーソナル"
+              class="type-chip px-3 py-3 rounded-2xl text-xs font-bold border transition flex items-center justify-center gap-1.5 active:scale-95">
+              <span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>
+              <span>パーソナル</span>
+            </button>
+            <button type="button" data-type="自主トレ"
+              class="type-chip px-3 py-3 rounded-2xl text-xs font-bold border transition flex items-center justify-center gap-1.5 active:scale-95">
+              <span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>
+              <span>自主トレ</span>
+            </button>
+            <button type="button" data-type="ストレッチ"
+              class="type-chip px-3 py-3 rounded-2xl text-xs font-bold border transition flex items-center justify-center gap-1.5 active:scale-95">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>
+              <span>ストレッチ</span>
+            </button>
+            <button type="button" data-type="有酸素運動"
+              class="type-chip px-3 py-3 rounded-2xl text-xs font-bold border transition flex items-center justify-center gap-1.5 active:scale-95">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+              <span>有酸素運動</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 一言メモ入力 -->
+        <div class="mb-4">
+          <label for="memoInput" class="block text-xs font-medium text-slate-400 mb-1.5">一言メモ（任意）</label>
+          <input type="text" id="memoInput" maxlength="60"
+            placeholder="例：スクワット軽め、よく動けた！"
+            class="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
+        </div>
+
+        <!-- メインアクションボタン -->
+        <div class="relative">
+          <button id="completeBtn" type="button"
+            class="w-full py-4 rounded-2xl font-bold text-base shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <!-- JSで状態を切り替え -->
+          </button>
+          <!-- 紙吹雪の出現コンテナ -->
+          <div id="confettiContainer" class="absolute inset-0 pointer-events-none overflow-visible flex items-center justify-center"></div>
+        </div>
+
+        <p id="undoHint" class="hidden text-center mt-2.5">
+          <button id="updateMemoBtn" type="button" class="text-xs font-medium text-brand-600 hover:underline mr-4">メモ・種別を更新</button>
+          <button id="undoTodayBtn" type="button" class="text-xs font-medium text-slate-400 hover:text-slate-600">記録を取り消す</button>
+        </p>
+      </section>
+
+      <!-- 3. 今月のカレンダー / 履歴表示 -->
+      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+            <span id="calendarMonthTitle">----年--月のカレンダー</span>
+          </h2>
+          <div class="flex items-center gap-1">
+            <button id="prevMonthBtn" type="button" aria-label="前の月" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <button id="nextMonthBtn" type="button" aria-label="次の月" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 曜日ヘッダー -->
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+          <div class="text-rose-400">日</div>
+          <div>月</div>
+          <div>火</div>
+          <div>水</div>
+          <div>木</div>
+          <div>金</div>
+          <div class="text-sky-400">土</div>
+        </div>
+
+        <!-- 日付グリッド -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 text-center">
+          <!-- JSで生成 -->
+        </div>
+
+        <!-- 凡例（4種目＋複数種目） -->
+        <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] text-slate-500">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-brand-500"></span>パーソナル</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-400"></span>自主トレ</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-violet-400"></span>ストレッチ</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>有酸素運動</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400/20 border border-amber-400"></span>複数種目</span>
+        </div>
+
+        <!-- 選択した日の詳細パネル -->
+        <div id="dayDetailPanel" class="hidden mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 animate-pop">
+          <div class="flex items-start justify-between gap-2 mb-1.5">
+            <span id="detailDateText" class="text-xs font-bold text-slate-700">----/--/--</span>
+            <div id="detailTypeBadges" class="flex flex-wrap justify-end gap-1"></div>
+          </div>
+          <p id="detailMemoText" class="text-xs text-slate-600 mt-1 leading-relaxed"></p>
+          <div class="mt-2.5 pt-2 border-t border-slate-200/60 flex justify-end">
+            <button id="editDetailDateBtn" type="button" class="text-[11px] font-bold text-brand-600 hover:underline">
+              この日の記録を編集する
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="py-4 text-center text-[11px] text-slate-400">
+      FitDays プロトタイプ（データはこのブラウザに保存されます）
+    </footer>
+
+  </div>
+
+  <!-- 設定モーダル -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-[360px] rounded-3xl p-6 shadow-xl animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-bold text-slate-800">設定</h3>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="startDateInput" class="block text-xs font-bold text-slate-600 mb-1.5">トレーニング開始日</label>
+          <input type="date" id="startDateInput"
+            class="w-full rounded-2xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+          <p class="text-[11px] text-slate-400 mt-1">※ホーム画面の「開始から○日目」の基準になります。</p>
+        </div>
+
+        <button id="saveSettingsBtn" type="button"
+          class="w-full py-3 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-sm transition active:scale-[0.98]">
+          設定を保存
+        </button>
+      </div>
+
+      <!-- デモ用データ操作（目立たないリンク） -->
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-[11px]">
+        <button id="loadDemoDataBtn" type="button" class="text-slate-400 hover:text-brand-600 transition underline underline-offset-2">
+          テストデータを少し入れる
+        </button>
+        <button id="resetDataBtn" type="button" class="text-slate-400 hover:text-rose-500 transition underline underline-offset-2">
+          データをリセット
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 初回開始日設定モーダル -->
+  <div id="onboardingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white w-full max-w-[360px] rounded-3xl p-6 shadow-xl text-center">
+      <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 mx-auto flex items-center justify-center mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800">FitDaysへようこそ！</h3>
+      <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
+        まずはトレーニングを始めた日を設定しましょう。<br>後からいつでも変更できます。
+      </p>
+
+      <div class="mt-5 text-left">
+        <label for="onboardingDateInput" class="block text-xs font-bold text-slate-600 mb-1.5">開始日</label>
+        <input type="date" id="onboardingDateInput"
+          class="w-full rounded-2xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+      </div>
+
+      <button id="onboardingStartBtn" type="button"
+        class="mt-5 w-full py-3.5 rounded-2xl bg-brand-500 hover:bg-brand-600 text-white font-bold text-sm shadow-md shadow-brand-500/20 transition active:scale-[0.98]">
+        はじめる
+      </button>
+    </div>
+  </div>
+
+  <!-- トースト通知（alert代替） -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="toastMessage" class="bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
+      保存しました
+    </div>
+  </div>
+
+  <script>
+    /**
+     * FitDays - パーソナルトレーニング継続サポートアプリ
+     * データの保存先: LocalStorage
+     */
+    (function () {
+      const STORAGE_KEY = 'fitdays_app_data_v1';
+
+      // アプリの状態管理
+      let state = {
+        startDate: null, // 'YYYY-MM-DD'
+        records: {}      // { 'YYYY-MM-DD': { types: ['パーソナル', ...], memo: '...' } }
+      };
+
+      let selectedTypes = ['パーソナル']; // 複数選択対応
+      let activeRecordDate = null;        // 現在フォームで操作している日付 'YYYY-MM-DD'
+      let viewYear = new Date().getFullYear();
+      let viewMonth = new Date().getMonth(); // 0-11
+      let selectedCalendarDate = null;
+
+      // 種目ごとのスタイル定義（アイコン・色）
+      const TYPE_STYLES = {
+        'パーソナル': {
+          chipActive: 'bg-brand-50 border-brand-500 text-brand-700',
+          calendarBg: 'bg-brand-500 text-white shadow-sm',
+          dotColor: 'bg-brand-500',
+          badge: 'bg-brand-100 text-brand-700'
+        },
+        '自主トレ': {
+          chipActive: 'bg-teal-50 border-teal-400 text-teal-700',
+          calendarBg: 'bg-teal-400 text-white shadow-sm',
+          dotColor: 'bg-teal-400',
+          badge: 'bg-teal-100 text-teal-700'
+        },
+        'ストレッチ': {
+          chipActive: 'bg-violet-50 border-violet-400 text-violet-700',
+          calendarBg: 'bg-violet-400 text-white shadow-sm',
+          dotColor: 'bg-violet-400',
+          badge: 'bg-violet-100 text-violet-700'
+        },
+        '有酸素運動': {
+          chipActive: 'bg-sky-50 border-sky-400 text-sky-700',
+          calendarBg: 'bg-sky-400 text-white shadow-sm',
+          dotColor: 'bg-sky-400',
+          badge: 'bg-sky-100 text-sky-700'
+        }
+      };
+
+      // 旧データや未定義種別を安全に正規化
+      function normalizeType(type) {
+        if (TYPE_STYLES[type]) return type;
+        if (type === '散歩') return '有酸素運動';
+        return 'パーソナル';
+      }
+
+      // レコードの種別一覧を常に配列で取得（旧形式 { type } との互換対応）
+      function getRecordTypes(record) {
+        if (!record) return [];
+        if (Array.isArray(record.types) && record.types.length > 0) {
+          return record.types.map(normalizeType);
+        }
+        if (record.type) {
+          return [normalizeType(record.type)];
+        }
+        return ['パーソナル'];
+      }
+
+      // 日付ユーティリティ：ローカル時間で 'YYYY-MM-DD' を返す
+      function formatDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      // 今日の日付キーを返す
+      function getTodayKey() {
+        return formatDateKey(new Date());
+      }
+
+      // 'YYYY-MM-DD' 文字列をローカル時間の Date オブジェクトに変換
+      function parseDateKey(dateStr) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      // 開始日からの通算日数を計算（初日を1日目とする）
+      function calculateTotalDays(startDateStr) {
+        if (!startDateStr) return 1;
+        const start = parseDateKey(startDateStr);
+        const today = parseDateKey(getTodayKey());
+        const diffMs = today.getTime() - start.getTime();
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+        return Math.max(1, diffDays + 1);
+      }
+
+      // 連続記録（ストリーク）日数を計算
+      function calculateStreak() {
+        const todayKey = getTodayKey();
+        const cursor = parseDateKey(todayKey);
+
+        if (!state.records[todayKey]) {
+          // 今日未記録なら昨日から遡って確認
+          cursor.setDate(cursor.getDate() - 1);
+          if (!state.records[formatDateKey(cursor)]) {
+            return 0;
+          }
+        }
+
+        let streak = 0;
+        while (state.records[formatDateKey(cursor)]) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+        return streak;
+      }
+
+      // LocalStorage から読み込み
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.startDate = parsed.startDate || null;
+            state.records = parsed.records || {};
+          }
+        } catch (e) {
+          console.error('データの読み込みに失敗しました:', e);
+        }
+      }
+
+      // LocalStorage へ保存
+      function saveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.error('データの保存に失敗しました:', e);
+        }
+      }
+
+      // トースト通知の表示
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        const msgEl = document.getElementById('toastMessage');
+        if (!toast || !msgEl) return;
+        msgEl.textContent = message;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2500);
+      }
+
+      // 種別チップの見た目更新（複数選択対応）
+      function renderTypeChips() {
+        const chips = document.querySelectorAll('.type-chip');
+        chips.forEach(chip => {
+          const type = chip.dataset.type;
+          const isSelected = selectedTypes.includes(type);
+          const style = TYPE_STYLES[type] || TYPE_STYLES['パーソナル'];
+          if (isSelected) {
+            chip.className = `type-chip px-3 py-3 rounded-2xl text-xs font-bold border transition flex items-center justify-center gap-1.5 active:scale-95 ${style.chipActive}`;
+          } else {
+            chip.className = 'type-chip px-3 py-3 rounded-2xl text-xs font-bold border transition flex items-center justify-center gap-1.5 active:scale-95 bg-white border-slate-200 text-slate-500 hover:bg-slate-50';
+          }
+        });
+        const countEl = document.getElementById('selectedCountText');
+        if (countEl) {
+          countEl.textContent = `${selectedTypes.length}件選択中`;
+        }
+      }
+
+      // 記録セクションの描画（今日・過去日の切り替え対応）
+      function renderTodaySection() {
+        const todayKey = getTodayKey();
+        if (!activeRecordDate) activeRecordDate = todayKey;
+
+        const isToday = activeRecordDate === todayKey;
+        const record = state.records[activeRecordDate];
+
+        const titleEl = document.getElementById('recordCardTitle');
+        const dateInput = document.getElementById('recordDateInput');
+        const backToTodayBtn = document.getElementById('backToTodayBtn');
+        const statusTag = document.getElementById('todayStatusTag');
+        const completeBtn = document.getElementById('completeBtn');
+        const memoInput = document.getElementById('memoInput');
+        const undoHint = document.getElementById('undoHint');
+        const undoBtn = document.getElementById('undoTodayBtn');
+
+        dateInput.max = todayKey;
+        dateInput.value = activeRecordDate;
+
+        if (isToday) {
+          titleEl.textContent = '今日のトレーニング記録';
+          backToTodayBtn.classList.add('hidden');
+        } else {
+          const [y, m, d] = activeRecordDate.split('-').map(Number);
+          titleEl.textContent = `${m}月${d}日の記録`;
+          backToTodayBtn.classList.remove('hidden');
+        }
+
+        if (record) {
+          statusTag.textContent = '記録済み';
+          statusTag.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700';
+
+          completeBtn.className = 'w-full py-4 rounded-2xl font-bold text-base shadow-sm transition flex items-center justify-center gap-2 bg-brand-50 border-2 border-brand-500 text-brand-700 cursor-default';
+          completeBtn.innerHTML = `<span>${isToday ? '今日は完了済み' : 'この日は記録済み'}</span><span class="text-lg leading-none">✓</span>`;
+
+          if (document.activeElement !== memoInput) {
+            memoInput.value = record.memo || '';
+          }
+          selectedTypes = [...getRecordTypes(record)];
+          renderTypeChips();
+          undoBtn.textContent = isToday ? '記録を取り消す' : 'この日の記録を削除';
+          undoHint.classList.remove('hidden');
+        } else {
+          statusTag.textContent = '未記録';
+          statusTag.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+
+          completeBtn.className = 'w-full py-4 rounded-2xl font-bold text-base shadow-md shadow-brand-500/25 transition active:scale-[0.98] flex items-center justify-center gap-2 bg-brand-500 hover:bg-brand-600 text-white';
+          completeBtn.innerHTML = `<span>${isToday ? '今日のトレーニング完了' : 'この日のトレーニングを記録'}</span>`;
+          undoHint.classList.add('hidden');
+          renderTypeChips();
+        }
+      }
+
+      // カレンダーの描画（複数種目ドット対応）
+      function renderCalendar() {
+        document.getElementById('calendarMonthTitle').textContent = `${viewYear}年${viewMonth + 1}月のカレンダー`;
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0=日
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const todayKey = getTodayKey();
+
+        // 空白セル
+        for (let i = 0; i < firstDay; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'aspect-square';
+          grid.appendChild(empty);
+        }
+
+        // 日付セル
+        for (let day = 1; day <= daysInMonth; day++) {
+          const dateKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const record = state.records[dateKey];
+          const isToday = dateKey === todayKey;
+          const isSelected = dateKey === selectedCalendarDate;
+          const isFuture = dateKey > todayKey;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'aspect-square rounded-xl flex flex-col items-center justify-center relative text-xs font-semibold transition ';
+
+          if (isFuture) {
+            btn.className += 'text-slate-300 cursor-default';
+            btn.disabled = true;
+          } else {
+            btn.className += 'active:scale-95 ';
+          }
+
+          if (record) {
+            const types = getRecordTypes(record);
+            if (types.length === 1) {
+              const style = TYPE_STYLES[types[0]];
+              btn.className += style.calendarBg;
+            } else {
+              // 複数種目がある日は金枠＋透明度の高い金の塗りつぶし＋種目カラーの下部ドットで表現
+              btn.className += 'bg-amber-400/20 border-2 border-amber-400 text-amber-800 shadow-sm';
+            }
+          } else if (!isFuture) {
+            btn.className += 'text-slate-600 hover:bg-slate-100';
+          }
+
+          if (isToday && !record) {
+            btn.className += ' ring-2 ring-brand-500/50 text-brand-700 font-bold';
+          }
+          if (isSelected) {
+            btn.className += ' ring-2 ring-slate-800 ring-offset-1';
+          }
+
+          btn.innerHTML = `<span>${day}</span>`;
+
+          if (record) {
+            const types = getRecordTypes(record);
+            if (types.length > 1) {
+              const dotsRow = document.createElement('div');
+              dotsRow.className = 'flex items-center gap-0.5 absolute bottom-1';
+              types.slice(0, 4).forEach(t => {
+                const dot = document.createElement('span');
+                dot.className = `w-1.5 h-1.5 rounded-full ${TYPE_STYLES[t].dotColor}`;
+                dotsRow.appendChild(dot);
+              });
+              btn.appendChild(dotsRow);
+            } else if (record.memo) {
+              const dot = document.createElement('span');
+              dot.className = 'w-1 h-1 rounded-full bg-white absolute bottom-1';
+              btn.appendChild(dot);
+            }
+          }
+
+          if (!isFuture) {
+            btn.addEventListener('click', () => {
+              selectedCalendarDate = dateKey;
+              if (record) {
+                renderCalendar();
+                showDayDetail(dateKey);
+              } else {
+                // 未記録の過去日をタップしたらそのまま記録フォームにセット
+                activeRecordDate = dateKey;
+                document.getElementById('memoInput').value = '';
+                document.getElementById('dayDetailPanel').classList.add('hidden');
+                renderAll();
+                document.getElementById('recordCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                showToast(`${dateKey.replace(/-/g, '/')} の記録モードに切り替えました`);
+              }
+            });
+          }
+
+          grid.appendChild(btn);
+        }
+      }
+
+      // 選択した日の詳細表示（複数種目バッジ対応）
+      function showDayDetail(dateKey) {
+        const panel = document.getElementById('dayDetailPanel');
+        const record = state.records[dateKey];
+        if (!record) {
+          panel.classList.add('hidden');
+          return;
+        }
+        const types = getRecordTypes(record);
+        const badgesContainer = document.getElementById('detailTypeBadges');
+        badgesContainer.innerHTML = '';
+        types.forEach(t => {
+          const style = TYPE_STYLES[t];
+          const badge = document.createElement('span');
+          badge.className = `text-[10px] font-bold px-2 py-0.5 rounded-full ${style.badge}`;
+          badge.textContent = t;
+          badgesContainer.appendChild(badge);
+        });
+
+        document.getElementById('detailDateText').textContent = dateKey.replace(/-/g, '/');
+        document.getElementById('detailMemoText').textContent = record.memo ? record.memo : 'メモはありません';
+        panel.classList.remove('hidden');
+      }
+
+      // ヘッダーの日付描画
+      function renderHeader() {
+        const now = new Date();
+        const weekdays = ['日', '月', '火', '水', '木', '金', '土'];
+        const label = `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日(${weekdays[now.getDay()]})`;
+        const headerEl = document.getElementById('headerDate');
+        if (headerEl) headerEl.textContent = label;
+      }
+
+      // ダッシュボード（通算日数・連続記録）の描画
+      function renderDashboard() {
+        const totalDays = calculateTotalDays(state.startDate);
+        const streak = calculateStreak();
+
+        const totalEl = document.getElementById('totalDaysDisplay');
+        const startLabelEl = document.getElementById('startDateLabel');
+        const streakTextEl = document.getElementById('streakText');
+
+        if (totalEl) totalEl.textContent = totalDays;
+        if (startLabelEl) {
+          startLabelEl.textContent = state.startDate
+            ? `開始日: ${state.startDate.replace(/-/g, '/')}`
+            : '開始日: 未設定';
+        }
+        if (streakTextEl) {
+          streakTextEl.textContent = streak > 0
+            ? `${streak}日連続 達成中！`
+            : 'まずは1日目からスタート！';
+        }
+      }
+
+      // 達成時の紙吹雪エフェクト
+      function triggerConfetti() {
+        const container = document.getElementById('confettiContainer');
+        if (!container) return;
+        const colors = ['#10b981', '#2dd4bf', '#a78bfa', '#38bdf8', '#fbbf24'];
+        for (let i = 0; i < 18; i++) {
+          const piece = document.createElement('span');
+          piece.className = 'confetti-piece';
+          piece.style.backgroundColor = colors[i % colors.length];
+          piece.style.left = `${20 + Math.random() * 60}%`;
+          piece.style.top = '50%';
+          piece.style.animationDelay = `${Math.random() * 0.15}s`;
+          container.appendChild(piece);
+          setTimeout(() => piece.remove(), 1100);
+        }
+      }
+
+      // 全体再描画
+      function renderAll() {
+        renderHeader();
+        renderDashboard();
+        renderTodaySection();
+        renderCalendar();
+      }
+
+      // イベント登録
+      function bindEvents() {
+        // 記録日付の変更（昨日以前も遡って選択可能）
+        document.getElementById('recordDateInput').addEventListener('change', (e) => {
+          const val = e.target.value;
+          const todayKey = getTodayKey();
+          if (!val) return;
+          if (val > todayKey) {
+            showToast('未来の日付は記録できません');
+            e.target.value = activeRecordDate || todayKey;
+            return;
+          }
+          activeRecordDate = val;
+          const existing = state.records[activeRecordDate];
+          document.getElementById('memoInput').value = existing ? (existing.memo || '') : '';
+          selectedTypes = existing ? [...getRecordTypes(existing)] : ['パーソナル'];
+          selectedCalendarDate = activeRecordDate;
+          renderAll();
+          if (existing) {
+            showDayDetail(activeRecordDate);
+          } else {
+            document.getElementById('dayDetailPanel').classList.add('hidden');
+          }
+        });
+
+        // 「今日に戻す」ボタン
+        document.getElementById('backToTodayBtn').addEventListener('click', () => {
+          const todayKey = getTodayKey();
+          activeRecordDate = todayKey;
+          const existing = state.records[todayKey];
+          document.getElementById('memoInput').value = existing ? (existing.memo || '') : '';
+          selectedTypes = existing ? [...getRecordTypes(existing)] : ['パーソナル'];
+          renderAll();
+        });
+
+        // 詳細パネルから「この日の記録を編集する」
+        document.getElementById('editDetailDateBtn').addEventListener('click', () => {
+          if (!selectedCalendarDate) return;
+          activeRecordDate = selectedCalendarDate;
+          const existing = state.records[activeRecordDate];
+          document.getElementById('memoInput').value = existing ? (existing.memo || '') : '';
+          selectedTypes = existing ? [...getRecordTypes(existing)] : ['パーソナル'];
+          renderAll();
+          document.getElementById('recordCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        // 種別チップ選択（複数選択トグル）
+        document.querySelectorAll('.type-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const type = chip.dataset.type;
+            if (selectedTypes.includes(type)) {
+              if (selectedTypes.length === 1) {
+                showToast('少なくとも1つ選択してください');
+                return;
+              }
+              selectedTypes = selectedTypes.filter(t => t !== type);
+            } else {
+              selectedTypes.push(type);
+            }
+            renderTypeChips();
+          });
+        });
+
+        // 完了ボタン（今日・過去日共通）
+        document.getElementById('completeBtn').addEventListener('click', () => {
+          const targetKey = activeRecordDate || getTodayKey();
+          if (state.records[targetKey]) return;
+
+          const memo = document.getElementById('memoInput').value.trim();
+          state.records[targetKey] = { types: [...selectedTypes], memo };
+          saveData();
+
+          const btn = document.getElementById('completeBtn');
+          btn.classList.add('animate-pop');
+          triggerConfetti();
+          showToast(targetKey === getTodayKey() ? 'ナイスファイト！記録しました' : `${targetKey.replace(/-/g, '/')} を記録しました`);
+          selectedCalendarDate = targetKey;
+          renderAll();
+          showDayDetail(targetKey);
+        });
+
+        // 記録（メモ・種別）を更新
+        document.getElementById('updateMemoBtn').addEventListener('click', () => {
+          const targetKey = activeRecordDate || getTodayKey();
+          if (!state.records[targetKey]) return;
+          const memo = document.getElementById('memoInput').value.trim();
+          state.records[targetKey] = { types: [...selectedTypes], memo };
+          saveData();
+          showToast('記録を更新しました');
+          renderAll();
+          if (selectedCalendarDate === targetKey) showDayDetail(targetKey);
+        });
+
+        // 記録を取り消す
+        document.getElementById('undoTodayBtn').addEventListener('click', () => {
+          const targetKey = activeRecordDate || getTodayKey();
+          delete state.records[targetKey];
+          saveData();
+          document.getElementById('memoInput').value = '';
+          if (selectedCalendarDate === targetKey) {
+            document.getElementById('dayDetailPanel').classList.add('hidden');
+          }
+          showToast('記録を取り消しました');
+          renderAll();
+        });
+
+        // カレンダー月切り替え
+        document.getElementById('prevMonthBtn').addEventListener('click', () => {
+          viewMonth--;
+          if (viewMonth < 0) {
+            viewMonth = 11;
+            viewYear--;
+          }
+          renderCalendar();
+        });
+        document.getElementById('nextMonthBtn').addEventListener('click', () => {
+          viewMonth++;
+          if (viewMonth > 11) {
+            viewMonth = 0;
+            viewYear++;
+          }
+          renderCalendar();
+        });
+
+        // 設定モーダル開閉
+        const settingsModal = document.getElementById('settingsModal');
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+          document.getElementById('startDateInput').value = state.startDate || getTodayKey();
+          settingsModal.classList.remove('hidden');
+          settingsModal.classList.add('flex');
+        });
+        document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+        });
+        settingsModal.addEventListener('click', (e) => {
+          if (e.target === settingsModal) {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+          }
+        });
+
+        // 設定保存
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+          const newStart = document.getElementById('startDateInput').value;
+          if (!newStart) {
+            showToast('開始日を入力してください');
+            return;
+          }
+          state.startDate = newStart;
+          saveData();
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+          showToast('設定を保存しました');
+          renderAll();
+        });
+
+        // デモ用：テストデータを少し入れる
+        document.getElementById('loadDemoDataBtn').addEventListener('click', () => {
+          const today = parseDateKey(getTodayKey());
+          const start = new Date(today.getTime());
+          start.setDate(start.getDate() - 21); // 22日目になるように設定
+          state.startDate = formatDateKey(start);
+          state.records = {};
+
+          const samples = [
+            { offset: 1, types: ['自主トレ', 'ストレッチ'], memo: '体幹トレーニング15分と仕上げストレッチ' },
+            { offset: 2, types: ['パーソナル'], memo: 'スクワットとベンチプレス中心。調子◎' },
+            { offset: 3, types: ['有酸素運動'], memo: '夜に25分ほどウォーキング' },
+            { offset: 5, types: ['ストレッチ'], memo: '肩周りと股関節をしっかりほぐした' },
+            { offset: 7, types: ['パーソナル', '有酸素運動'], memo: 'セッション後にトレッドミル20分' },
+            { offset: 9, types: ['ストレッチ'], memo: 'お風呂上がりに15分ストレッチ' },
+            { offset: 11, types: ['有酸素運動'], memo: 'トレッドミルで早歩き30分' },
+            { offset: 14, types: ['パーソナル'], memo: '重量アップに成功！' }
+          ];
+
+          samples.forEach(s => {
+            const d = new Date(today.getTime());
+            d.setDate(d.getDate() - s.offset);
+            state.records[formatDateKey(d)] = { types: s.types, memo: s.memo };
+          });
+
+          saveData();
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+          showToast('テストデータを追加しました');
+          renderAll();
+        });
+
+        // デモ用：データリセット
+        document.getElementById('resetDataBtn').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          state = { startDate: getTodayKey(), records: {} };
+          saveData();
+          document.getElementById('memoInput').value = '';
+          document.getElementById('dayDetailPanel').classList.add('hidden');
+          selectedCalendarDate = null;
+          settingsModal.classList.add('hidden');
+          settingsModal.classList.remove('flex');
+          showToast('データをリセットしました');
+          renderAll();
+        });
+
+        // 初回開始日設定モーダル
+        document.getElementById('onboardingStartBtn').addEventListener('click', () => {
+          const val = document.getElementById('onboardingDateInput').value;
+          state.startDate = val || getTodayKey();
+          saveData();
+          const modal = document.getElementById('onboardingModal');
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          showToast('さあ、運動習慣を始めましょう！');
+          renderAll();
+        });
+      }
+
+      // 初期化
+      function init() {
+        loadData();
+        bindEvents();
+        renderAll();
+
+        // 初回アクセス時は開始日設定モーダルを表示
+        if (!state.startDate) {
+          document.getElementById('onboardingDateInput').value = getTodayKey();
+          const modal = document.getElementById('onboardingModal');
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
