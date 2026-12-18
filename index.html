@@ -932,6 +932,25 @@
 
       // イベント登録
       function bindEvents() {
+        // トレーニング種別チップのクリック（複数選択のオン・オフ切り替え）
+        document.querySelectorAll('.type-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const type = chip.dataset.type;
+            const index = selectedTypes.indexOf(type);
+            if (index > -1) {
+              // 最低1件は選択状態を維持する
+              if (selectedTypes.length === 1) {
+                showToast('1つ以上の種別を選択してください');
+                return;
+              }
+              selectedTypes.splice(index, 1);
+            } else {
+              selectedTypes.push(type);
+            }
+            renderTypeChips();
+          });
+        });
+
         // 記録日付の変更（昨日以前も遡って選択可能）
         document.getElementById('recordDateInput').addEventListener('change', (e) => {
           const val = e.target.value;
