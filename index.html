@@ -156,16 +156,33 @@
         </div>
 
         <!-- 記録対象日の選択（昨日以前も遡って記録可能） -->
-        <div class="mb-4 flex items-center gap-2">
-          <div class="flex-1">
+        <div class="mb-4 flex items-center gap-2 min-w-0">
+          <div class="flex-1 min-w-0">
             <label for="recordDateInput" class="sr-only">記録する日付</label>
             <input type="date" id="recordDateInput"
-              class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
+              class="w-full min-w-0 max-w-full box-border block appearance-none rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
           </div>
           <button id="backToTodayBtn" type="button"
-            class="hidden px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition whitespace-nowrap">
+            class="hidden shrink-0 px-3 py-2 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 transition whitespace-nowrap">
             今日に戻す
           </button>
+        </div>
+
+        <!-- 体重入力（任意・グラフ連動） -->
+        <div class="mb-4">
+          <label for="weightInput" class="block text-xs font-medium text-slate-400 mb-1.5">体重（任意）</label>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input type="number" id="weightInput" step="0.1" min="20" max="250" inputmode="decimal"
+                placeholder="例：62.5"
+                class="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">kg</span>
+            </div>
+            <button id="saveWeightOnlyBtn" type="button"
+              class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition active:scale-95 whitespace-nowrap">
+              体重のみ保存
+            </button>
+          </div>
         </div>
 
         <!-- 種別チップ選択（2x2グリッドで4種目・複数選択可） -->
@@ -279,6 +296,32 @@
         </div>
       </section>
 
+      <!-- 4. 体重の推移グラフ（トレーニング実施日の視覚化付き） -->
+      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            体重の推移
+          </h2>
+          <span id="latestWeightBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">記録なし</span>
+        </div>
+
+        <div id="weightChartContainer" class="w-full overflow-hidden">
+          <!-- JSでSVG折れ線グラフを生成 -->
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <span class="flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded-full bg-brand-500 border-2 border-white ring-1 ring-brand-500 inline-block"></span>
+            トレーニング実施日
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span>
+            体重のみ記録日
+          </span>
+        </div>
+      </section>
+
     </main>
 
     <!-- フッター -->
@@ -368,7 +411,8 @@
       // アプリの状態管理
       let state = {
         startDate: null, // 'YYYY-MM-DD'
-        records: {}      // { 'YYYY-MM-DD': { types: ['パーソナル', ...], memo: '...' } }
+        records: {},     // { 'YYYY-MM-DD': { types: ['パーソナル', ...], memo: '...' } }
+        weights: {}      // { 'YYYY-MM-DD': 62.5 }
       };
 
       let selectedTypes = ['パーソナル']; // 複数選択対応
@@ -482,6 +526,7 @@
             const parsed = JSON.parse(raw);
             state.startDate = parsed.startDate || null;
             state.records = parsed.records || {};
+            state.weights = parsed.weights || {};
           }
         } catch (e) {
           console.error('データの読み込みに失敗しました:', e);
@@ -546,19 +591,16 @@
         const statusTag = document.getElementById('todayStatusTag');
         const completeBtn = document.getElementById('completeBtn');
         const memoInput = document.getElementById('memoInput');
+        const weightInput = document.getElementById('weightInput');
         const undoHint = document.getElementById('undoHint');
         const undoBtn = document.getElementById('undoTodayBtn');
 
         dateInput.max = todayKey;
         dateInput.value = activeRecordDate;
 
-        if (isToday) {
-          titleEl.textContent = '今日のトレーニング記録';
-          backToTodayBtn.classList.add('hidden');
-        } else {
-          const [y, m, d] = activeRecordDate.split('-').map(Number);
-          titleEl.textContent = `${m}月${d}日の記録`;
-          backToTodayBtn.classList.remove('hidden');
+        if (document.activeElement !== weightInput) {
+          const w = state.weights && state.weights[activeRecordDate];
+          weightInput.value = (w !== undefined && w !== null) ? w : '';
         }
 
         if (record) {
@@ -703,9 +745,132 @@
           badgesContainer.appendChild(badge);
         });
 
-        document.getElementById('detailDateText').textContent = dateKey.replace(/-/g, '/');
+        const w = state.weights && state.weights[dateKey];
+        const weightText = (w !== undefined && w !== null) ? `（体重: ${Number(w).toFixed(1)}kg）` : '';
+        document.getElementById('detailDateText').textContent = dateKey.replace(/-/g, '/') + weightText;
         document.getElementById('detailMemoText').textContent = record.memo ? record.memo : 'メモはありません';
         panel.classList.remove('hidden');
+      }
+
+      // 体重推移の折れ線グラフを描画（SVG・トレーニング実施日の視覚化付き）
+      function renderWeightChart() {
+        const container = document.getElementById('weightChartContainer');
+        const badge = document.getElementById('latestWeightBadge');
+        if (!container || !badge) return;
+
+        const weightsMap = state.weights || {};
+        const entries = Object.keys(weightsMap)
+          .filter(k => typeof weightsMap[k] === 'number' && !Number.isNaN(weightsMap[k]))
+          .sort()
+          .map(date => ({
+            date,
+            value: Number(weightsMap[date]),
+            hasTraining: Boolean(state.records[date])
+          }));
+
+        if (entries.length === 0) {
+          badge.textContent = '記録なし';
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500';
+          container.innerHTML = `
+            <div class="py-8 text-center rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+              <p class="text-xs font-medium text-slate-500">まだ体重データがありません</p>
+              <p class="text-[11px] text-slate-400 mt-1">上の記録カードから体重を入力するとグラフが表示されます</p>
+            </div>
+          `;
+          return;
+        }
+
+        const latest = entries[entries.length - 1];
+        badge.textContent = `最新: ${latest.value.toFixed(1)} kg`;
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70';
+
+        // 直近14件を表示して見やすさを維持
+        const visible = entries.slice(-14);
+        const width = 340;
+        const height = 175;
+        const padLeft = 36;
+        const padRight = 16;
+        const padTop = 20;
+        const padBottom = 28;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const values = visible.map(e => e.value);
+        let minV = Math.min(...values);
+        let maxV = Math.max(...values);
+        const spread = Math.max(1.0, maxV - minV);
+        minV = Math.floor((minV - spread * 0.25) * 2) / 2;
+        maxV = Math.ceil((maxV + spread * 0.25) * 2) / 2;
+        const range = Math.max(0.5, maxV - minV);
+
+        const getX = (i) => visible.length === 1 ? padLeft + plotW / 2 : padLeft + (i / (visible.length - 1)) * plotW;
+        const getY = (v) => padTop + plotH - ((v - minV) / range) * plotH;
+
+        const points = visible.map((e, i) => ({ ...e, x: getX(i), y: getY(e.value) }));
+        const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+        const areaPath = visible.length > 1
+          ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+          : '';
+
+        // 横グリッド（最小・中間・最大）
+        const midV = (minV + maxV) / 2;
+        const gridLines = [maxV, midV, minV].map(val => {
+          const y = getY(val).toFixed(1);
+          return `
+            <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3 3" />
+            <text x="${padLeft - 6}" y="${(Number(y) + 3.5).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#94a3b8" font-weight="600">${val.toFixed(1)}</text>
+          `;
+        }).join('');
+
+        // トレーニング実施日の淡い縦バンド
+        const trainingLines = points.filter(p => p.hasTraining).map(p => `
+          <line x1="${p.x.toFixed(1)}" y1="${padTop}" x2="${p.x.toFixed(1)}" y2="${(padTop + plotH).toFixed(1)}" stroke="#10b981" stroke-opacity="0.18" stroke-width="6" stroke-linecap="round" />
+        `).join('');
+
+        // X軸日付ラベル（重ならないよう適度に間引く）
+        const step = Math.max(1, Math.ceil(points.length / 5));
+        const xLabels = points.map((p, i) => {
+          const isFirstOrLast = i === 0 || i === points.length - 1;
+          if (!isFirstOrLast && i % step !== 0) return '';
+          const [, m, d] = p.date.split('-').map(Number);
+          return `<text x="${p.x.toFixed(1)}" y="${height - 8}" text-anchor="middle" font-size="9.5" fill="${p.hasTraining ? '#059669' : '#94a3b8'}" font-weight="${p.hasTraining ? '700' : '500'}">${m}/${d}</text>`;
+        }).join('');
+
+        // データポイント
+        const circles = points.map(p => {
+          if (p.hasTraining) {
+            return `
+              <g>
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="#10b981" fill-opacity="0.2" />
+                <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#10b981" stroke="#ffffff" stroke-width="1.5" />
+                <title>${p.date.replace(/-/g, '/')} : ${p.value.toFixed(1)}kg（トレーニング実施）</title>
+              </g>
+            `;
+          }
+          return `
+            <g>
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#94a3b8" stroke="#ffffff" stroke-width="1.5" />
+              <title>${p.date.replace(/-/g, '/')} : ${p.value.toFixed(1)}kg</title>
+            </g>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto block select-none" role="img" aria-label="体重推移とトレーニング実施日の折れ線グラフ">
+            <defs>
+              <linearGradient id="weightAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.22" />
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.0" />
+              </linearGradient>
+            </defs>
+            ${gridLines}
+            ${trainingLines}
+            ${areaPath ? `<path d="${areaPath}" fill="url(#weightAreaGrad)" />` : ''}
+            ${visible.length > 1 ? `<path d="${linePath}" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+            ${circles}
+            ${xLabels}
+          </svg>
+        `;
       }
 
       // ヘッダーの日付描画
@@ -762,6 +927,7 @@
         renderDashboard();
         renderTodaySection();
         renderCalendar();
+        renderWeightChart();
       }
 
       // イベント登録
@@ -780,51 +946,36 @@
           const existing = state.records[activeRecordDate];
           document.getElementById('memoInput').value = existing ? (existing.memo || '') : '';
           selectedTypes = existing ? [...getRecordTypes(existing)] : ['パーソナル'];
-          selectedCalendarDate = activeRecordDate;
-          renderAll();
-          if (existing) {
-            showDayDetail(activeRecordDate);
-          } else {
-            document.getElementById('dayDetailPanel').classList.add('hidden');
-          }
-        });
-
-        // 「今日に戻す」ボタン
-        document.getElementById('backToTodayBtn').addEventListener('click', () => {
-          const todayKey = getTodayKey();
-          activeRecordDate = todayKey;
-          const existing = state.records[todayKey];
-          document.getElementById('memoInput').value = existing ? (existing.memo || '') : '';
-          selectedTypes = existing ? [...getRecordTypes(existing)] : ['パーソナル'];
           renderAll();
         });
 
-        // 詳細パネルから「この日の記録を編集する」
-        document.getElementById('editDetailDateBtn').addEventListener('click', () => {
-          if (!selectedCalendarDate) return;
-          activeRecordDate = selectedCalendarDate;
-          const existing = state.records[activeRecordDate];
-          document.getElementById('memoInput').value = existing ? (existing.memo || '') : '';
-          selectedTypes = existing ? [...getRecordTypes(existing)] : ['パーソナル'];
-          renderAll();
-          document.getElementById('recordCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        });
-
-        // 種別チップ選択（複数選択トグル）
-        document.querySelectorAll('.type-chip').forEach(chip => {
-          chip.addEventListener('click', () => {
-            const type = chip.dataset.type;
-            if (selectedTypes.includes(type)) {
-              if (selectedTypes.length === 1) {
-                showToast('少なくとも1つ選択してください');
-                return;
-              }
-              selectedTypes = selectedTypes.filter(t => t !== type);
+        // 体重のみ保存ボタン
+        document.getElementById('saveWeightOnlyBtn').addEventListener('click', () => {
+          const targetKey = activeRecordDate || getTodayKey();
+          const raw = document.getElementById('weightInput').value.trim();
+          if (!raw) {
+            if (state.weights && state.weights[targetKey] !== undefined) {
+              delete state.weights[targetKey];
+              saveData();
+              showToast('体重の記録を削除しました');
+              renderWeightChart();
+              if (selectedCalendarDate === targetKey && state.records[targetKey]) showDayDetail(targetKey);
             } else {
-              selectedTypes.push(type);
+              showToast('体重を入力してください');
             }
-            renderTypeChips();
-          });
+            return;
+          }
+          const num = Number(raw);
+          if (Number.isNaN(num) || num < 20 || num > 250) {
+            showToast('20〜250kgの範囲で入力してください');
+            return;
+          }
+          if (!state.weights) state.weights = {};
+          state.weights[targetKey] = num;
+          saveData();
+          showToast(`${targetKey.replace(/-/g, '/')} の体重を保存しました`);
+          renderWeightChart();
+          if (selectedCalendarDate === targetKey && state.records[targetKey]) showDayDetail(targetKey);
         });
 
         // 完了ボタン（今日・過去日共通）
@@ -833,6 +984,14 @@
           if (state.records[targetKey]) return;
 
           const memo = document.getElementById('memoInput').value.trim();
+          const weightRaw = document.getElementById('weightInput').value.trim();
+          if (weightRaw) {
+            const wNum = Number(weightRaw);
+            if (!Number.isNaN(wNum) && wNum >= 20 && wNum <= 250) {
+              if (!state.weights) state.weights = {};
+              state.weights[targetKey] = wNum;
+            }
+          }
           state.records[targetKey] = { types: [...selectedTypes], memo };
           saveData();
 
@@ -845,11 +1004,21 @@
           showDayDetail(targetKey);
         });
 
-        // 記録（メモ・種別）を更新
+        // 記録（メモ・種別・体重）を更新
         document.getElementById('updateMemoBtn').addEventListener('click', () => {
           const targetKey = activeRecordDate || getTodayKey();
           if (!state.records[targetKey]) return;
           const memo = document.getElementById('memoInput').value.trim();
+          const weightRaw = document.getElementById('weightInput').value.trim();
+          if (weightRaw) {
+            const wNum = Number(weightRaw);
+            if (!Number.isNaN(wNum) && wNum >= 20 && wNum <= 250) {
+              if (!state.weights) state.weights = {};
+              state.weights[targetKey] = wNum;
+            }
+          } else if (state.weights && state.weights[targetKey] !== undefined) {
+            delete state.weights[targetKey];
+          }
           state.records[targetKey] = { types: [...selectedTypes], memo };
           saveData();
           showToast('記録を更新しました');
@@ -946,6 +1115,26 @@
             state.records[formatDateKey(d)] = { types: s.types, memo: s.memo };
           });
 
+          // 体重のテストデータも追加
+          state.weights = {};
+          const weightSamples = [
+            { offset: 14, val: 66.2 },
+            { offset: 12, val: 66.0 },
+            { offset: 11, val: 65.8 },
+            { offset: 9, val: 65.5 },
+            { offset: 7, val: 65.2 },
+            { offset: 5, val: 65.0 },
+            { offset: 4, val: 65.1 },
+            { offset: 3, val: 64.7 },
+            { offset: 2, val: 64.5 },
+            { offset: 1, val: 64.3 }
+          ];
+          weightSamples.forEach(w => {
+            const d = new Date(today.getTime());
+            d.setDate(d.getDate() - w.offset);
+            state.weights[formatDateKey(d)] = w.val;
+          });
+
           saveData();
           settingsModal.classList.add('hidden');
           settingsModal.classList.remove('flex');
@@ -956,9 +1145,10 @@
         // デモ用：データリセット
         document.getElementById('resetDataBtn').addEventListener('click', () => {
           localStorage.removeItem(STORAGE_KEY);
-          state = { startDate: getTodayKey(), records: {} };
+          state = { startDate: getTodayKey(), records: {}, weights: {} };
           saveData();
           document.getElementById('memoInput').value = '';
+          document.getElementById('weightInput').value = '';
           document.getElementById('dayDetailPanel').classList.add('hidden');
           selectedCalendarDate = null;
           settingsModal.classList.add('hidden');
