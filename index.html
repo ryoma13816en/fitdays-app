@@ -168,23 +168,6 @@
           </button>
         </div>
 
-        <!-- 体重入力（任意・グラフ連動） -->
-        <div class="mb-4">
-          <label for="weightInput" class="block text-xs font-medium text-slate-400 mb-1.5">体重（任意）</label>
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1">
-              <input type="number" id="weightInput" step="0.1" min="20" max="250" inputmode="decimal"
-                placeholder="例：62.5"
-                class="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
-              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">kg</span>
-            </div>
-            <button id="saveWeightOnlyBtn" type="button"
-              class="shrink-0 px-3.5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition active:scale-95 whitespace-nowrap">
-              体重のみ保存
-            </button>
-          </div>
-        </div>
-
         <!-- 種別チップ選択（2x2グリッドで4種目・複数選択可） -->
         <div class="mb-4">
           <div class="flex items-center justify-between mb-2">
@@ -237,6 +220,30 @@
           <button id="updateMemoBtn" type="button" class="text-xs font-medium text-brand-600 hover:underline mr-4">メモ・種別を更新</button>
           <button id="undoTodayBtn" type="button" class="text-xs font-medium text-slate-400 hover:text-slate-600">記録を取り消す</button>
         </p>
+      </section>
+
+      <!-- 2.5. 体重記録カード（トレーニング記録から独立） -->
+      <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100" id="weightRecordCard">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            体重記録
+          </h2>
+          <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">任意</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input type="number" id="weightInput" step="0.1" min="20" max="250" inputmode="decimal"
+              placeholder="例：62.5"
+              class="w-full rounded-2xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 pr-10 text-sm font-semibold text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition">
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">kg</span>
+          </div>
+          <button id="saveWeightOnlyBtn" type="button"
+            class="shrink-0 px-4 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-bold shadow-sm transition active:scale-95 whitespace-nowrap">
+            保存
+          </button>
+        </div>
       </section>
 
       <!-- 3. 今月のカレンダー / 履歴表示 -->
